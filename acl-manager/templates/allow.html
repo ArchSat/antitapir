@@ -98,6 +98,14 @@
                   border: 1px solid var(--card-border); background: var(--card-bg);
                   color: var(--fg); border-radius: 10px; padding: .35rem .6rem;
                   font-size: 1rem; line-height: 1; }
+  .donate-alt { display: none; margin-top: .2rem; }
+  .donate-link { margin-top: .7rem; font-size: .9rem; }
+  .donate-btn { display: inline-block; padding: .7rem 1.4rem; border-radius: 10px;
+                background: var(--btn); color: #fff; text-decoration: none; font-weight: 600; }
+  .donate-btn:hover { background: var(--btn-hover); }
+  html[data-theme="dark"] .donate iframe { display: none; }
+  html[data-theme="dark"] .donate-link { display: none; }
+  html[data-theme="dark"] .donate-alt { display: block; }
 </style>
 </head>
 <body>
@@ -247,7 +255,10 @@ nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip
   <iframe src="https://yoomoney.ru/quickpay/fundraise/widget?billNumber=1M17KJV44RP.261207&"
           width="500" height="480" frameborder="0" allowtransparency="true" scrolling="no"
           style="max-width:100%;border:0;border-radius:12px;background:#fff"></iframe>
-  <div style="margin-top:.7rem;font-size:.9rem">
+  <div class="donate-alt">
+    <a class="donate-btn" href="https://yoomoney.ru/fundraise/1M17KJV44RP.261207" target="_blank" rel="noopener">Поддержать через ЮMoney</a>
+  </div>
+  <div class="donate-link">
     <a href="https://yoomoney.ru/fundraise/1M17KJV44RP.261207" target="_blank" rel="noopener">Поддержать через ЮMoney</a>
   </div>
 </div>
