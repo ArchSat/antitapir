@@ -48,6 +48,7 @@
   .how-body h3 { font-size: .95rem; margin: 1rem 0 .3rem; }
   .how-body p { margin: .4rem 0; }
   .how-body ul { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
+  .how-body ol { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
   .how-body li { margin-bottom: .25rem; }
   .how-body code { font-family: ui-monospace, "SF Mono", Menlo, monospace;
                    background: #fff; border: 1px solid #e5e5e5;
@@ -137,22 +138,29 @@
           можно нажать снова.</li>
     </ul>
 
-    <h3>Настройка: по отдельным доменам (рекомендуется)</h3>
-    <p>Не ставьте сервер DNS на весь компьютер — тогда через него пойдут все
-       запросы всех сайтов. Достаточно трёх правил форвардинга: только игровые
-       домены уходят на сервер, остальное резолвится как раньше.</p>
+    <h3>Настройка</h3>
+    <p>Два пути: простейший — DNS на сетевом адаптере (вариант 1, Windows);
+       если хочешь, чтобы через сервер шли только игровые домены (а не все сайты) —
+       split-DNS на роутере или Linux (варианты 2, 3).</p>
 
-    <p><strong>Вариант 1 — Windows (NRPT).</strong>
-       На Windows per-domain DNS делается таблицей политик разрешения имён (NRPT).
-       Открой PowerShell <strong>от администратора</strong> и добавь правила
-       для трёх зон (IP — тот, что вверху страницы):</p>
-    <pre>Add-DnsClientNrptRule -Namespace "deadorbit.net"       -NameServers "{{ dns_ip }}"
-Add-DnsClientNrptRule -Namespace "gravityshavings.net" -NameServers "{{ dns_ip }}"
-Add-DnsClientNrptRule -Namespace "steamserver.net"     -NameServers "{{ dns_ip }}"</pre>
-    <p>Правила машинные и действуют, пока не удалены; если имена не переключились
-       сразу — <code>ipconfig /flushdns</code>. Откат —
-       <code>Remove-DnsClientNrptRule -Namespace "зона"</code> для каждой зоны.
-       На PS5 и Xbox NRPT нет — настраивай на роутере (вариант 2).</p>
+    <p><strong>Вариант 1 — Windows (самый простой, Win 10 / Win 11).</strong>
+       DNS прописывается в настройках сетевого адаптера:</p>
+    <ol>
+      <li>Нажми Win + I и открой <strong>Сеть и Интернет</strong>.</li>
+      <li>Win 11: <strong>Расширенные сетевые параметры</strong> →
+          <strong>Дополнительные параметры адаптера</strong>;
+          Win 10: <strong>Состояние</strong> → <strong>Параметры адаптера</strong>.</li>
+      <li>Правым кликом по активному адаптеру (Ethernet или Wi-Fi) →
+          <strong>Свойства</strong>.</li>
+      <li>Выбери <strong>IP версии 4 (TCP/IPv4)</strong> → <strong>Свойства</strong>.</li>
+      <li>Поставь <strong>«Использовать следующие адреса DNS-серверов»</strong> и
+          впиши: preferred DNS-сервер — <code>{{ dns_ip }}</code>,
+          alternate — <code>1.1.1.1</code> (или оставь пустым).
+          Ок → Закрыть.</li>
+    </ol>
+    <p>Если имена не переключились сразу — <code>ipconfig /flushdns</code> в cmd.
+       Минус способа: весь DNS идёт через сервер (неигровые запросы он форвардит
+       на 1.1.1.1). Если хочешь только игровые домены — смотри варианты 2, 3.</p>
 
     <p><strong>Вариант 2 — роутер (OpenWrt).</strong>
        Хватает на все устройства в сети, включая консоли. Выполнить на роутере:</p>
@@ -174,8 +182,7 @@ server=/steamserver.net/{{ dns_ip }}</pre>
 
     <h3>Проверка</h3>
     <pre>nslookup www1.signon2.deadorbit.net   # -> {{ dns_ip }}
-nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip }})
-Resolve-DnsName www1.signon2.deadorbit.net   # то же в PowerShell</pre>
+nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip }})</pre>
   </div>
 </details>
 
