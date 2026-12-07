@@ -1,0 +1,31 @@
+# sdp-ipset-prepare.service — создать пустой ipset `sdp_whitelist` ДО firewalld.
+#
+# Зачем: firewalld-бэкенд acl-manager держит whitelist в ipset-сете и
+# ссылается на него direct-правилами (:53 из INPUT_direct). Вставка
+# `-m set --match-set <имя>`-правила при отсутствии сета ПАДАЕТ с ошибкой
+# (проверено: iptables v1.8.13 «Set sdp_missing doesn't exist»), а сет
+# летучий — после перезагрузки VPS его нет. Этот oneshot-юнит создаёт
+# пустой сет раньше firewalld: правила грузятся нормально, а пустой сет
+# означает fail-closed («никого не пропускаем»), пока startup-apply
+# сервиса acl-manager наполнит его из whitelist.json.
+#
+# Установка на хост:
+#   cp sdp-ipset-prepare.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now sdp-ipset-prepare
+#
+# Откат:
+#   systemctl disable --now sdp-ipset-prepare
+#   rm /etc/systemd/system/sdp-ipset-prepare.service && systemctl daemon-reload
+
+[Unit]
+Description=SDP: пустой ipset sdp_whitelist до firewalld (для direct-правил ACL)
+Before=firewalld.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# "-" prefix: не падать, если сет уже существует (например, юнит перезапускают вручную)
+ExecStart=-/usr/sbin/ipset create sdp_whitelist hash:net family inet timeout 0 maxelem 262144
+
+[Install]
+WantedBy=multi-user.target

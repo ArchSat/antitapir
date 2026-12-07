@@ -1,0 +1,54 @@
+# AntiTapir — обход региональной блокировки Bungie (Destiny 2, TAPIR)
+# Стек: dnsmasq (DNS-подмена зон авторизации на IP этого VPS) + nginx-stream SNI-демукс (:443).
+#
+#   dns    — сетевой режим host, :53/udp+tcp. Запускается на Фазе 1.
+#   demux  — сетевой режим host, :443. Запускается ТОЛЬКО на Фазе 3 (кат-овер),
+#            поэтому спрятан за profile "cutover" — случайный `docker compose up -d` его не поднимет.
+#
+# Фаза 1:  docker compose up -d dns
+# Фаза 3:  ./cutover.sh   (или: docker compose --profile cutover up -d demux ПОСЛЕ перевода host nginx на 8443)
+#
+#   acl-manager — веб-морда управления :53 ACL (whitelist клиентских IP):
+#                 самообслуживание `/` («кнопка — и твой IP добавлен»)
+#                 + админка `/admin`. network_mode: host, бинд только на
+#                 127.0.0.1. По умолчанию бэкенд dry-run — firewall не трогает;
+#                 на VPS для реального firewalld см. acl-manager/README.md.
+#                 Наружу через nginx выставляется только `/`:
+#                 host-nginx/acl-allow.conf (админку /admin не проксировать).
+
+services:
+  dns:
+    build: ./dnsmasq
+    image: sdp/dns:local
+    container_name: sdp-dns
+    network_mode: host
+    restart: unless-stopped
+    # Жёсткий потолок RAM: dnsmasq с кэшем 20k живёт в ~10–20 МБ; если что-то
+    # пойдёт не так — контейнер убьёт OOM-killer и поднимет restart-политикой,
+    # а не утащит за собой postgres/rabbitmq/почту на хосте.
+    mem_limit: 128m
+
+  demux:
+    build: ./demux
+    image: sdp/demux:local
+    container_name: sdp-demux
+    network_mode: host
+    restart: unless-stopped
+    profiles: ["cutover"]
+    # Stream-прокси: буферы на соединение; 384 МБ — потолок с запасом на
+    # пик одновременных сплайсов (см. worker_connections в demux/nginx.conf).
+    mem_limit: 384m
+
+  acl-manager:
+    build: ./acl-manager
+    image: sdp/acl-manager:local
+    container_name: sdp-acl-manager
+    restart: unless-stopped
+    network_mode: host            # приложение само биндится на 127.0.0.1 (см. ACL_HOST)
+    environment:
+      ACL_BACKEND: ${ACL_BACKEND:-dryrun}   # dryrun | firewalld (на VPS, см. README)
+      ACL_HOST: 127.0.0.1         # только loopback; наружу — nginx (/) или ssh -L
+      ACL_PORT: "8053"
+      ACL_WHITELIST_PATH: /data/whitelist.json
+    volumes:
+      - ./acl-manager/data:/data   # каталог (не файл!) — для атомарной записи .tmp+rename

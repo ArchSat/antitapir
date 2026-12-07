@@ -1,0 +1,29 @@
+# sdp-conntrack-tune.service — применяет conntrack-sysctl при загрузке.
+#
+# Зачем отдельный юнит: sysctl net.netfilter.nf_conntrack_* существуют только
+# после загрузки модуля nf_conntrack, а его на старте грузит firewalld.
+# Сам systemd-sysctl может отработать раньше — значения молча не применятся.
+# Этот oneshot-юнит стартует ПОСЛЕ firewalld и применяет sysctl гарантированно.
+#
+# Установка на хост:
+#   cp 99-sdp-hardening.conf /etc/sysctl.d/
+#   echo nf_conntrack > /etc/modules-load.d/sdp-conntrack.conf
+#   cp sdp-conntrack-tune.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now sdp-conntrack-tune.service
+#
+# Откат:
+#   systemctl disable --now sdp-conntrack-tune
+#   rm /etc/systemd/system/sdp-conntrack-tune.service /etc/sysctl.d/99-sdp-hardening.conf
+#   systemctl daemon-reload && sysctl -w net.netfilter.nf_conntrack_max=65536
+
+[Unit]
+Description=SDP: conntrack sysctl (применяется после firewalld, когда модуль загружен)
+After=firewalld.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/sysctl -p /etc/sysctl.d/99-sdp-hardening.conf
+
+[Install]
+WantedBy=multi-user.target

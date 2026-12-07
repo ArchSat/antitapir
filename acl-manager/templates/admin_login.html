@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart DNS — админка: вход по токену</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 420px;
+         margin: 4rem auto; padding: 0 1rem; color: #1c1c1c; line-height: 1.4; }
+  h1 { font-size: 1.2rem; }
+  input { padding: .5rem; width: 100%; margin: .6rem 0; border: 1px solid #bbb;
+          border-radius: 5px; box-sizing: border-box;
+          font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  button { padding: .5rem 1rem; border: 1px solid #0b5bd3; background: #0b5bd3;
+           color: #fff; border-radius: 5px; cursor: pointer; width: 100%;
+           font-size: .95rem; }
+  button:hover { background: #0a4eb8; }
+  .error { color: #b00020; background: #fff0f2; padding: .6rem .8rem;
+           border-radius: 5px; border: 1px solid #f0c2cb; font-size: .9rem; }
+  .muted { color: #999; font-size: .85rem; }
+</style>
+</head>
+<body>
+<h1>Smart DNS — управление :53 ACL</h1>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="{{ url_for('admin_login') }}">
+  <input name="token" type="password" placeholder="админский токен" autofocus required>
+  <button type="submit">Войти</button>
+</form>
+<p class="muted">
+  Токен выдаёт администратор сервера (на VPS — файл /etc/sdp-acl.env).
+  Доступ к админке ограничен ещё и firewall'ом (только личный wg-VPN),
+  токен — второй уровень защиты.
+</p>
+</body>
+</html>

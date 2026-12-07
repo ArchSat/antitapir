@@ -1,0 +1,6 @@
+# Рантайм-состояние acl-manager (не исходники; whitelist.json — НАМЕРЕННО
+# под версионированием, источник истины демо-стенда)
+acl-manager/data/last_apply.json
+acl-manager/data/*.tmp
+__pycache__/
+*.pyc

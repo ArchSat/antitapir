@@ -1,0 +1,52 @@
+# sdp-acl-manager.service — менеджер :53 ACL (whitelist + самообслуживание /).
+#
+# Запуск НАТИВНО (не в Docker): ipset-бэкенду нужны бинари ipset /
+# firewall-cmd / iptables и права root (см. acl_backend.py). Слушает только
+# 127.0.0.1:8053; наружу nginx проксирует `/` (самообслуживание) и `/admin`
+# (allow только wg-egress + deny all — см. host-nginx/acl-allow.conf).
+# Второй уровень защиты /admin — токен из /etc/sdp-acl.env (EnvironmentFile
+# ниже; файл опционален — без него панель открыта, например локально).
+#
+# Установка:
+#   cp sdp-acl-manager.service /etc/systemd/system/
+#   systemctl daemon-reload
+#   systemctl enable --now sdp-acl-manager
+#
+# Откат:
+#   systemctl disable --now sdp-acl-manager
+#   rm /etc/systemd/system/sdp-acl-manager.service && systemctl daemon-reload
+
+[Unit]
+Description=AntiTapir — :53 ACL manager (whitelist + self-service page)
+After=network-online.target firewalld.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/smart-dns-proxy/acl-manager
+# ipset — ядровой set `sdp_whitelist` + firewalld direct-правила в
+# INPUT_direct (до правил зон, fail-closed). Требуется startup-юнит
+# sdp-ipset-prepare (создаёт пустой сет ДО firewalld — см. vps-hardening/).
+# Откат на rich rules: ACL_BACKEND=firewalld.
+Environment=ACL_BACKEND=ipset
+Environment=ACL_HOST=127.0.0.1
+Environment=ACL_PORT=8053
+Environment=ACL_JANITOR=1
+# Токен админки (второй уровень поверх wg-only в nginx). Файл ОПЦИОНАЛЕН
+# (префикс `-`): нет файла — панель открыта без токена (локальная разработка).
+# На VPS: /etc/sdp-acl.env с ACL_ADMIN_TOKEN=<openssl rand -hex 32>, chmod 600.
+EnvironmentFile=-/etc/sdp-acl.env
+# ACL_STARTUP_APPLY=1 (дефолт): при старте сервиса whitelist сверяется с
+# firewall — ipset-сет летучий, после перезагрузки VPS его наполняет сам.
+# ACL_WHITELIST_PATH не задан — берётся data/whitelist.json рядом с app.py
+# gunicorn: ОДИН воркер (rate-limit и janitor in-process), 8 потоков —
+# страницы лёгкие, apply к firewall блокирует один запрос на своё время.
+# --timeout 120: apply (firewalld) на большом whitelist может быть медленным.
+ExecStart=/opt/smart-dns-proxy/acl-manager/.venv/bin/gunicorn \
+    -w 1 --threads 8 --timeout 120 \
+    -b 127.0.0.1:8053 app:app
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

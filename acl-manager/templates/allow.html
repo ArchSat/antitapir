@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доступ к игровому DNS — одной кнопкой</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 560px;
+         margin: 3rem auto; padding: 0 1rem; color: #1c1c1c; line-height: 1.5;
+         text-align: center; }
+  h1 { font-size: 1.4rem; margin-bottom: .3rem; }
+  .sub { color: #777; font-size: .95rem; margin-bottom: 1.6rem; }
+  .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.4rem 1.2rem;
+          background: #fafafa; margin-bottom: 1rem; }
+  .myip { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.3rem;
+          font-weight: 600; letter-spacing: .02em; }
+  .ok { color: #0a7a2f; }
+  .muted { color: #999; font-size: .88rem; }
+  .hint { background: #eef4ff; border: 1px solid #c9d9f5; border-radius: 8px;
+          padding: .7rem .9rem; font-size: .9rem; text-align: left; }
+  .hint code { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+               background: #fff; padding: .1rem .35rem; border-radius: 4px; }
+  button.big { display: block; width: 100%; cursor: pointer; margin-top: 1rem;
+               padding: .9rem 1rem; font-size: 1.05rem; font-weight: 600;
+               border: none; border-radius: 10px; background: #0b5bd3; color: #fff; }
+  button.big:hover { background: #0a4eb8; }
+  .error { color: #b00020; background: #fff0f2; padding: .8rem 1rem;
+           border-radius: 8px; margin-bottom: 1rem; border: 1px solid #f0c2cb;
+           text-align: left; font-size: .95rem; }
+  .success { color: #0a7a2f; background: #f0faf2; padding: .8rem 1rem;
+             border-radius: 8px; margin-bottom: 1rem; border: 1px solid #bfe3c8;
+             text-align: left; font-size: .95rem; }
+  details { text-align: left; margin-top: 1rem; }
+  summary { cursor: pointer; color: #666; font-size: .9rem; }
+  pre { background: #1e1e1e; color: #d4d4d4; padding: 1rem; border-radius: 8px;
+        overflow-x: auto; font-size: .75rem; line-height: 1.45; text-align: left; }
+  .footer { margin-top: 2rem; color: #aaa; font-size: .8rem; }
+  .donate { margin-top: 1.6rem; }
+  .donate a { color: #0b5bd3; text-decoration: none; }
+  .donate a:hover { text-decoration: underline; }
+  .gh { margin-top: 1.5rem; font-size: .9rem; color: #666; }
+  .gh a { color: #0b5bd3; text-decoration: none; }
+  .gh a:hover { text-decoration: underline; }
+  .how { margin-top: 1.4rem; background: #fafafa; border: 1px solid #ddd;
+         border-radius: 12px; padding: .8rem 1.1rem; }
+  .how summary { font-weight: 600; color: #1c1c1c; font-size: .95rem; }
+  .how-body { font-size: .9rem; margin-top: .6rem; }
+  .how-body h3 { font-size: .95rem; margin: 1rem 0 .3rem; }
+  .how-body p { margin: .4rem 0; }
+  .how-body ul { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
+  .how-body li { margin-bottom: .25rem; }
+  .how-body code { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+                   background: #fff; border: 1px solid #e5e5e5;
+                   padding: .05rem .3rem; border-radius: 4px; font-size: .82rem; }
+  .rkn { color: #6b5300; background: #fff8e1; border: 1px solid #ecdca0;
+         border-radius: 8px; padding: .55rem .85rem; font-size: .85rem;
+         margin-bottom: 1.2rem; text-align: left; }
+</style>
+</head>
+<body>
+<h1>Игровой DNS: доступ одной кнопкой</h1>
+<div class="sub">Эта страница добавляет <strong>твой IP</strong> в список тех,
+кому разрешён DNS-сервер для Destiny 2 (порт 53). Ничего устанавливать не нужно.</div>
+
+<div class="rkn">Важно: этот DNS <strong>не обходит блокировки Роскомнадзора</strong> —
+он решает региональный блок самой Bungie (ошибки TAPIR/TOAD в Destiny 2).</div>
+
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+{% if apply_result and entry %}
+<div class="success">
+  Готово! Твой IP <strong>{{ ip }}</strong> добавлен в whitelist
+  {% if entry.expires %}(действует до <strong>{{ entry.expires }}</strong>){% endif %}.
+  Теперь можно запускать игру.
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="muted">Твой IP (как его видит сервер):</div>
+  <div class="myip {% if entry %}ok{% endif %}">{{ ip }}</div>
+
+  {% if entry %}
+    <div class="ok" style="margin-top:.6rem">
+      Уже в whitelist
+      {% if entry.expires %}— действует до <strong>{{ entry.expires }}</strong>{% else %}— бессрочно{% endif %}
+    </div>
+    {% if entry.expires %}
+    <form method="post" action="{{ url_for('allow_add') }}">
+      <button class="big" type="submit">Продлить ещё на {{ ttl_days }} дн.</button>
+    </form>
+    {% else %}
+    <div class="muted" style="margin-top:.6rem">Запись бессрочная — продлевать не нужно.</div>
+    {% endif %}
+  {% elif is_global %}
+    <form method="post" action="{{ url_for('allow_add') }}">
+      <button class="big" type="submit">Добавить мой IP</button>
+    </form>
+    <div class="muted" style="margin-top:.6rem">
+      Доступ действует <strong>{{ ttl_days }} дней</strong>, потом запись удалится автоматически.
+    </div>
+  {% else %}
+    <div class="muted" style="margin-top:.6rem">
+      Мы видим только локальный/туннельный адрес. Открой эту страницу
+      по публичному адресу сайта (не через SSH-туннель), чтобы добавился твой настоящий IP.
+    </div>
+  {% endif %}
+
+  {% if hint_dns %}
+  <div class="hint" style="margin-top:1rem">
+    <strong>Следующий шаг:</strong> поставь DNS-сервером
+    <code>{{ hint_dns }}</code> на своём устройстве (или в настройках роутера)
+    и запускай игру. Клиент менять больше не нужно — только DNS.
+  </div>
+  {% endif %}
+</div>
+
+{% set dns_ip = hint_dns or '203.0.113.10' %}
+<details class="how">
+  <summary>Как это работает и как настроить</summary>
+  <div class="how-body">
+    <p><strong>Что именно чинит сервис.</strong> AntiTapir — не VPN и не анти-блок:
+       блокировки Роскомнадзора он не обходит. Проблема, которую он решает, —
+       региональные ограничения самой Bungie: игра у российских игроков упирается
+       в ошибки <strong>TAPIR/TOAD</strong> и не может пройти авторизацию или
+       загрузить конфиги. Игровые домены резолвятся в сервер в Нидерландах,
+       и Bungie видит соединение с европейского IP.</p>
+
+    <h3>Как это работает</h3>
+    <ul>
+      <li>Игровые DNS-зоны (<code>deadorbit.net</code>,
+          <code>gravityshavings.net</code>, <code>steamserver.net</code>)
+          резолвятся в этот сервер: <code>{{ dns_ip }}</code>.
+          Все остальные сайты резолвятся как обычно.</li>
+      <li>Сервер проксирует только авторизацию и загрузку конфигов игры
+          (TLS :443 passthrough, HTTP :80). Игровой трафик идёт напрямую.</li>
+      <li>Порт 53 открыт только для IP из whitelist — поэтому и нужна кнопка
+          «Добавить мой IP». Доступ действует {{ ttl_days }} дней, потом кнопку
+          можно нажать снова.</li>
+    </ul>
+
+    <h3>Настройка: по отдельным доменам (рекомендуется)</h3>
+    <p>Не ставьте сервер DNS на весь компьютер — тогда через него пойдут все
+       запросы всех сайтов. Достаточно трёх правил форвардинга: только игровые
+       домены уходят на сервер, остальное резолвится как раньше.</p>
+
+    <p><strong>Вариант 1 — роутер (OpenWrt).</strong>
+       Хватает на все устройства в сети, включая консоли. Выполнить на роутере:</p>
+    <pre>uci add_list dhcp.@dnsmasq[0].server='/deadorbit.net/{{ dns_ip }}'
+uci add_list dhcp.@dnsmasq[0].server='/gravityshavings.net/{{ dns_ip }}'
+uci add_list dhcp.@dnsmasq[0].server='/steamserver.net/{{ dns_ip }}'
+uci commit dhcp &amp;&amp; /etc/init.d/dnsmasq restart</pre>
+    <p>То же самое делает скрипт <code>router/apply-split-dns.sh</code>
+       из репозитория (с бэкапом и откатом).</p>
+
+    <p><strong>Вариант 2 — Linux (dnsmasq).</strong>
+       Добавить в <code>/etc/dnsmasq.d/split.conf</code> и перезапустить
+       dnsmasq:</p>
+    <pre>server=/deadorbit.net/{{ dns_ip }}
+server=/gravityshavings.net/{{ dns_ip }}
+server=/steamserver.net/{{ dns_ip }}</pre>
+    <p>Для systemd-resolved: <code>Dns={{ dns_ip }}</code> и
+       <code>Domains=~deadorbit.net ~gravityshavings.net ~steamserver.net</code>.</p>
+
+    <p><strong>Вариант 3 — Windows.</strong>
+       Встроенного per-domain DNS в Windows нет, поэтому два пути:</p>
+    <ul>
+      <li>настроить на роутере (вариант 1) — компьютеру менять ничего не нужно;
+          это правильный путь;</li>
+      <li>если доступа к роутеру нет: поставить <code>{{ dns_ip }}</code> DNS-сервером
+          для адаптера (Параметры → Сеть и Интернет → Дополнительные параметры
+          адаптера → Назначение DNS-сервера → Изменить → Вручную → IPv4).
+          Работать будет: неигровые запросы сервер форвардит на 1.1.1.1. Но тогда
+          весь DNS идёт через сервер — это компромисс, а не штатный режим.</li>
+    </ul>
+
+    <h3>Проверка</h3>
+    <pre>nslookup www1.signon2.deadorbit.net   # -> {{ dns_ip }}
+nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip }})</pre>
+  </div>
+</details>
+
+{% if apply_result %}
+<details>
+  <summary>Технические детали (что применилось)</summary>
+  <pre>{{ apply_result }}</pre>
+</details>
+{% endif %}
+
+<div class="gh">Open-source проект (MIT): <a href="https://github.com/ArchSat/antitapir" target="_blank" rel="noopener">github.com/ArchSat/antitapir</a></div>
+
+<div class="donate">
+  <div class="muted" style="margin-bottom:.7rem">Проект бесплатный и без рекламы — если полезно, можно поддержать:</div>
+  <iframe src="https://yoomoney.ru/quickpay/fundraise/widget?billNumber=1M17KJV44RP.261207&"
+          width="500" height="480" frameborder="0" allowtransparency="true" scrolling="no"
+          style="max-width:100%;border:0;border-radius:12px;background:#fff"></iframe>
+  <div style="margin-top:.7rem;font-size:.9rem">
+    <a href="https://yoomoney.ru/fundraise/1M17KJV44RP.261207" target="_blank" rel="noopener">Поддержать через ЮMoney</a>
+  </div>
+</div>
+
+<div class="footer">AntiTapir · бэкенд: {{ backend }}</div>
+</body>
+</html>

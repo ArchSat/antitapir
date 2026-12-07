@@ -1,0 +1,12 @@
+# sdp-healthcheck.service — oneshot-юнит проверки здоровья AntiTapir.
+# Запускается таймером sdp-healthcheck.timer (каждые 5 минут).
+# Вручную: systemctl start sdp-healthcheck && systemctl status sdp-healthcheck
+#
+# Откат: systemctl disable --now sdp-healthcheck.timer, затем удалить юниты.
+
+[Unit]
+Description=SDP: проверка здоровья AntiTapir (без алертов, только journal)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sdp-healthcheck.sh

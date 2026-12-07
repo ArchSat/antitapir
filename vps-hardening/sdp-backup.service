@@ -1,0 +1,12 @@
+# sdp-backup.service — oneshot-юнит ежедневного бэкапа AntiTapir.
+# Запускается таймером sdp-backup.timer; вручную: systemctl start sdp-backup
+#
+# Откат: systemctl disable --now sdp-backup.timer, затем удалить юниты.
+
+[Unit]
+Description=SDP: бэкап конфигов и состояния AntiTapir
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sdp-backup.sh

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart DNS — :53 ACL (whitelist клиентских IP)</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 780px;
+         margin: 2rem auto; padding: 0 1rem; color: #1c1c1c; line-height: 1.4; }
+  h1 { font-size: 1.35rem; margin-bottom: .2rem; }
+  .sub { color: #777; font-size: .9rem; margin-bottom: 1.2rem; }
+  .backend { font-size: .85rem; margin-bottom: 1rem; padding: .4rem .6rem;
+             border-radius: 4px; background: #eef; display: inline-block; }
+  .backend.dry { background: #fff3e0; color: #b35900; }
+  .lastapply { font-size: .85rem; margin: -0.5rem 0 1rem; padding: .4rem .6rem;
+               border-radius: 4px; }
+  .lastapply.ok { background: #e8f5e9; color: #1b5e20; }
+  .lastapply.fail { background: #fdecef; color: #b00020; }
+  .lastapply .muted { font-size: .78rem; word-break: break-word; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #e2e2e2;
+           font-size: .95rem; }
+  th { background: #f6f6f6; font-weight: 600; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .9em; }
+  form.inline { display: inline; }
+  button { cursor: pointer; padding: .4rem .8rem; border: 1px solid #999;
+           border-radius: 5px; background: #fff; font-size: .9rem; }
+  button:hover { background: #f0f0f0; }
+  button.danger { color: #b00020; border-color: #d9a1ac; }
+  button.danger:hover { background: #fdecef; }
+  button.primary { background: #0b5bd3; color: #fff; border-color: #0b5bd3; }
+  button.primary:hover { background: #0a4eb8; }
+  .addbox { border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+            margin: 1rem 0; background: #fafafa; }
+  .addbox strong { display: block; margin-bottom: .6rem; }
+  .addbox input { padding: .45rem; margin-right: .5rem; border: 1px solid #bbb;
+                  border-radius: 5px; }
+  .addbox input[name=ip] { width: 12rem; }
+  .addbox input[name=comment] { width: 14rem; }
+  .error { color: #b00020; background: #fff0f2; padding: .6rem .8rem;
+           border-radius: 5px; margin-bottom: 1rem; border: 1px solid #f0c2cb; }
+  pre.apply { background: #1e1e1e; color: #d4d4d4; padding: 1rem; border-radius: 8px;
+              overflow-x: auto; font-size: .78rem; line-height: 1.45; }
+  .muted { color: #999; font-size: .85rem; }
+  .actions { margin-top: 1.2rem; }
+</style>
+</head>
+<body>
+<h1>Smart DNS — :53 ACL</h1>
+<div class="sub">whitelist клиентских IP, которым разрешён DNS на VPS (:53). Остальное на :53 закрыто.</div>
+
+<div class="backend {{ 'dry' if backend_dryrun else '' }}">
+  бэкенд: <strong>{{ backend }}</strong> · порт <strong>{{ port }}</strong> · {{ protocols|join(', ') }}
+</div>
+
+{% if last_apply %}
+<div class="lastapply {{ 'ok' if last_apply.ok else 'fail' }}">
+  последний apply: <strong>{{ last_apply.at }}</strong>
+  — {{ 'успех' if last_apply.ok else 'ОШИБКА' }}
+  ({{ last_apply.trigger }})
+  {%- if last_apply.ok %} · записей в firewall: {{ last_apply.entries }}{% endif %}
+  <div class="muted">{{ last_apply.message }}</div>
+</div>
+{% else %}
+<div class="lastapply fail">
+  последний apply: <strong>данных нет</strong> — сервис ещё ничего не применял
+  (нажмите «Применить» или перезапустите сервис — startup-apply применит сам)
+</div>
+{% endif %}
+
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+<div class="addbox">
+  <strong>Добавить IP в whitelist</strong>
+  <form method="post" action="{{ url_for('admin_add') }}">
+    <input name="ip" placeholder="IP или CIDR (напр. 203.0.113.5)" required
+           pattern="^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$" title="IPv4 или CIDR">
+    <input name="comment" placeholder="комментарий (необязательно)">
+    <button class="primary" type="submit">＋ Добавить</button>
+  </form>
+</div>
+
+<table>
+  <tr><th>IP / CIDR</th><th>Комментарий</th><th>Добавлен</th><th>Действует до</th><th></th></tr>
+  {% for x in ips %}
+  <tr>
+    <td><code>{{ x.address }}</code></td>
+    <td>{{ x.comment or '—' }}</td>
+    <td class="muted">{{ x.added or '' }}</td>
+    <td class="muted">{{ x.expires or 'бессрочно' }}</td>
+    <td>
+      <form class="inline" method="post" action="{{ url_for('admin_remove') }}"
+            onsubmit="return confirm('Удалить {{ x.address }} из whitelist? (применится после кнопки «Применить»)')">
+        <input type="hidden" name="ip" value="{{ x.address }}">
+        <button class="danger" type="submit">Удалить</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">whitelist пуст — после «Применить» :53 будет закрыт для всех</td></tr>
+  {% endfor %}
+</table>
+
+<div class="sub-note muted" style="font-size:.85rem;margin-bottom:1rem">
+  Записи без срока — бессрочные (добавляются вручную здесь).
+  Записи с главной страницы самообслуживания живут {{ ttl_days }} дн. и чистятся автоматически.
+</div>
+
+<div class="actions">
+  <form method="post" action="{{ url_for('admin_apply') }}" style="display:inline">
+    <button class="primary" type="submit">Применить whitelist к firewall</button>
+  </form>
+  <div class="muted" style="margin-top:.5rem">
+    «Добавить»/«Удалить» меняют только whitelist.json. «Применить» сдвигает его в firewall
+    (на VPS — атомарная пересборка ядрового сета <code>ipset sdp_whitelist</code>;
+    результат — строка «последний apply» выше и в <code>data/last_apply.json</code>).
+  </div>
+</div>
+
+{% if apply_result %}
+<h3 style="margin-top:1.5rem">Результат применения</h3>
+<pre class="apply">{{ apply_result }}</pre>
+{% endif %}
+</body>
+</html>

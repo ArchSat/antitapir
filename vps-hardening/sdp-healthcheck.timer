@@ -1,0 +1,16 @@
+# sdp-healthcheck.timer — проверка здоровья каждые 5 минут.
+# OnBootSec — первый запуск через 2 минуты после загрузки;
+# OnUnitActiveSec — далее с интервалом после каждого запуска.
+#
+# Просмотр запусков: systemctl list-timers sdp-healthcheck.timer
+# Ошибки проверок:   journalctl -t sdp-healthcheck -p err
+
+[Unit]
+Description=SDP: проверка здоровья AntiTapir каждые 5 минут
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

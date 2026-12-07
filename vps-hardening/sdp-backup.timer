@@ -1,0 +1,19 @@
+# sdp-backup.timer — ежедневный бэкап AntiTapir в 04:30 UTC.
+#
+# Persistent=true — если в момент срабатывания VPS был выключен, бэкап
+# выполнится при первой загрузке (не пропустим сутки молча).
+# RandomizedDelaySec — не бьём точно в минуту (на всякий случай).
+#
+# Просмотр: systemctl list-timers sdp-backup.timer
+# Вручную:  systemctl start sdp-backup
+
+[Unit]
+Description=SDP: ежедневный бэкап AntiTapir (04:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
