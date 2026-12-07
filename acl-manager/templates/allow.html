@@ -4,46 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AntiTapir — вход в Destiny 2 / Marathon</title>
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('antitapir-theme'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+})();
+</script>
 <style>
+  :root {
+    --bg: #ffffff; --fg: #1c1c1c; --muted: #777777; --faint: #999999;
+    --card-bg: #fafafa; --card-border: #dddddd;
+    --ok: #0a7a2f;
+    --hint-bg: #eef4ff; --hint-border: #c9d9f5;
+    --code-bg: #ffffff; --code-border: #e5e5e5;
+    --link: #0b5bd3; --btn: #0b5bd3; --btn-hover: #0a4eb8;
+    --error-fg: #b00020; --error-bg: #fff0f2; --error-border: #f0c2cb;
+    --success-bg: #f0faf2; --success-border: #bfe3c8;
+    --summary: #666666;
+    --pre-bg: #1e1e1e; --pre-fg: #d4d4d4;
+    --footer: #aaaaaa;
+    --how-bg: #fafafa; --how-border: #dddddd; --how-summary: #1c1c1c;
+    --rkn-fg: #6b5300; --rkn-bg: #fff8e1; --rkn-border: #ecdca0;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14161a; --fg: #e8eaed; --muted: #9aa0a6; --faint: #8b9198;
+    --card-bg: #1d2025; --card-border: #2e3238;
+    --ok: #4cc38a;
+    --hint-bg: #1a2233; --hint-border: #2c3a55;
+    --code-bg: #22262b; --code-border: #3a4048;
+    --link: #6ea8fe; --btn: #2f6feb; --btn-hover: #2558c9;
+    --error-fg: #ff8f98; --error-bg: #2d1518; --error-border: #5c2a30;
+    --success-bg: #12251a; --success-border: #245c38;
+    --summary: #9aa0a6;
+    --pre-bg: #0d0f12; --pre-fg: #d4d4d4;
+    --footer: #7d8590;
+    --how-bg: #1d2025; --how-border: #2e3238; --how-summary: #e8eaed;
+    --rkn-fg: #e6c34d; --rkn-bg: #2a2410; --rkn-border: #57491c;
+  }
   body { font-family: system-ui, -apple-system, sans-serif; max-width: 560px;
-         margin: 3rem auto; padding: 0 1rem; color: #1c1c1c; line-height: 1.5;
-         text-align: center; }
+         margin: 3rem auto; padding: 0 1rem; color: var(--fg); line-height: 1.5;
+         text-align: center; background: var(--bg); }
   h1 { font-size: 1.4rem; margin-bottom: .3rem; }
-  .sub { color: #777; font-size: .95rem; margin-bottom: 1.6rem; }
-  .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.4rem 1.2rem;
-          background: #fafafa; margin-bottom: 1rem; }
+  .sub { color: var(--muted); font-size: .95rem; margin-bottom: 1.6rem; }
+  .card { border: 1px solid var(--card-border); border-radius: 12px; padding: 1.4rem 1.2rem;
+           background: var(--card-bg); margin-bottom: 1rem; }
   .myip { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.3rem;
-          font-weight: 600; letter-spacing: .02em; }
-  .ok { color: #0a7a2f; }
-  .muted { color: #999; font-size: .88rem; }
-  .hint { background: #eef4ff; border: 1px solid #c9d9f5; border-radius: 8px;
-          padding: .7rem .9rem; font-size: .9rem; text-align: left; }
+           font-weight: 600; letter-spacing: .02em; }
+  .ok { color: var(--ok); }
+  .muted { color: var(--faint); font-size: .88rem; }
+  .hint { background: var(--hint-bg); border: 1px solid var(--hint-border); border-radius: 8px;
+           padding: .7rem .9rem; font-size: .9rem; text-align: left; }
   .hint code { font-family: ui-monospace, "SF Mono", Menlo, monospace;
-               background: #fff; padding: .1rem .35rem; border-radius: 4px; }
+                background: var(--code-bg); padding: .1rem .35rem; border-radius: 4px; }
   button.big { display: block; width: 100%; cursor: pointer; margin-top: 1rem;
-               padding: .9rem 1rem; font-size: 1.05rem; font-weight: 600;
-               border: none; border-radius: 10px; background: #0b5bd3; color: #fff; }
-  button.big:hover { background: #0a4eb8; }
-  .error { color: #b00020; background: #fff0f2; padding: .8rem 1rem;
-           border-radius: 8px; margin-bottom: 1rem; border: 1px solid #f0c2cb;
+                padding: .9rem 1rem; font-size: 1.05rem; font-weight: 600;
+                border: none; border-radius: 10px; background: var(--btn); color: #fff; }
+  button.big:hover { background: var(--btn-hover); }
+  .error { color: var(--error-fg); background: var(--error-bg); padding: .8rem 1rem;
+           border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--error-border);
            text-align: left; font-size: .95rem; }
-  .success { color: #0a7a2f; background: #f0faf2; padding: .8rem 1rem;
-             border-radius: 8px; margin-bottom: 1rem; border: 1px solid #bfe3c8;
+  .success { color: var(--ok); background: var(--success-bg); padding: .8rem 1rem;
+             border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--success-border);
              text-align: left; font-size: .95rem; }
   details { text-align: left; margin-top: 1rem; }
-  summary { cursor: pointer; color: #666; font-size: .9rem; }
-  pre { background: #1e1e1e; color: #d4d4d4; padding: 1rem; border-radius: 8px;
-        overflow-x: auto; font-size: .75rem; line-height: 1.45; text-align: left; }
-  .footer { margin-top: 2rem; color: #aaa; font-size: .8rem; }
+  summary { cursor: pointer; color: var(--summary); font-size: .9rem; }
+  pre { background: var(--pre-bg); color: var(--pre-fg); padding: 1rem; border-radius: 8px;
+         overflow-x: auto; font-size: .75rem; line-height: 1.45; text-align: left; }
+  .footer { margin-top: 2rem; color: var(--footer); font-size: .8rem; }
   .donate { margin-top: 1.6rem; }
-  .donate a { color: #0b5bd3; text-decoration: none; }
+  .donate a { color: var(--link); text-decoration: none; }
   .donate a:hover { text-decoration: underline; }
-  .gh { margin-top: 1.5rem; font-size: .9rem; color: #666; }
-  .gh a { color: #0b5bd3; text-decoration: none; }
+  .gh { margin-top: 1.5rem; font-size: .9rem; color: var(--summary); }
+  .gh a { color: var(--link); text-decoration: none; }
   .gh a:hover { text-decoration: underline; }
-  .how { margin-top: 1.4rem; background: #fafafa; border: 1px solid #ddd;
+  .how { margin-top: 1.4rem; background: var(--how-bg); border: 1px solid var(--how-border);
          border-radius: 12px; padding: .8rem 1.1rem; }
-  .how summary { font-weight: 600; color: #1c1c1c; font-size: .95rem; }
+  .how summary { font-weight: 600; color: var(--how-summary); font-size: .95rem; }
   .how-body { font-size: .9rem; margin-top: .6rem; }
   .how-body h3 { font-size: .95rem; margin: 1rem 0 .3rem; }
   .how-body p { margin: .4rem 0; }
@@ -51,17 +89,22 @@
   .how-body ol { margin: .3rem 0 .6rem; padding-left: 1.2rem; }
   .how-body li { margin-bottom: .25rem; }
   .how-body code { font-family: ui-monospace, "SF Mono", Menlo, monospace;
-                   background: #fff; border: 1px solid #e5e5e5;
-                   padding: .05rem .3rem; border-radius: 4px; font-size: .82rem; }
-  .rkn { color: #6b5300; background: #fff8e1; border: 1px solid #ecdca0;
-         border-radius: 8px; padding: .55rem .85rem; font-size: .85rem;
-         margin-bottom: 1.2rem; text-align: left; }
+                    background: var(--code-bg); border: 1px solid var(--code-border);
+                    padding: .05rem .3rem; border-radius: 4px; font-size: .82rem; }
+  .rkn { color: var(--rkn-fg); background: var(--rkn-bg); border: 1px solid var(--rkn-border);
+          border-radius: 8px; padding: .55rem .85rem; font-size: .85rem;
+          margin-bottom: 1.2rem; text-align: left; }
+  .theme-toggle { position: fixed; top: .8rem; right: .8rem; cursor: pointer;
+                  border: 1px solid var(--card-border); background: var(--card-bg);
+                  color: var(--fg); border-radius: 10px; padding: .35rem .6rem;
+                  font-size: 1rem; line-height: 1; }
 </style>
 </head>
 <body>
 <h1>AntiTapir — вход в Destiny 2 / Marathon одной кнопкой</h1>
-<div class="sub">Эта страница добавляет <strong>твой IP</strong> в список тех,
-кому разрешён DNS-сервер для Destiny 2 и Marathon (порт 53). Ничего устанавливать не нужно.</div>
+<div class="sub">Эта страница добавляет <strong>твой IP</strong> в белый список:
+сервер начнёт отвечать на твои DNS-запросы для доменов Destiny 2 и Marathon
+(порт 53). Ничего устанавливать не нужно — просто нажми кнопку.</div>
 
 <div class="rkn">Важно: этот DNS <strong>не обходит блокировки Роскомнадзора</strong> —
 он решает региональный блок самой Bungie (ошибки TAPIR/TOAD в Destiny 2).</div>
@@ -210,5 +253,25 @@ nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip
 </div>
 
 <div class="footer">AntiTapir · бэкенд: {{ backend }}</div>
+<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">🌙</button>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function current() {
+    return root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+  function paint() {
+    btn.textContent = current() === 'dark' ? '☀️' : '🌙';
+  }
+  paint();
+  btn.addEventListener('click', function () {
+    var next = current() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('antitapir-theme', next); } catch (e) {}
+    paint();
+  });
+})();
+</script>
 </body>
 </html>
