@@ -167,7 +167,7 @@ ssh root@192.168.1.1 /tmp/apply-split-dns.sh            # VPS_IP по умолч
 Скрипт добавляет три зоны в dnsmasq роутера (форвард на VPS), с бэкапом и идемпотентностью.
 Откат: `router/rollback-split-dns.sh`.
 
-### Фаза 6 — ACL на :53 (безопасность + самообслуживание) — выполнена
+### Фаза 6 — ACL на :53 (безопасность + самообслуживание)
 
 :53 закрыт для всех, кроме IP из whitelist. Реализация — `acl-manager` с
 **ipset-бэкендом** (ядровой сет `ipset sdp_whitelist` + direct-правила
@@ -188,11 +188,11 @@ restore+swap при каждом применении, per-element timeout дл�
 ./update-acl.sh <домашний_IP>   # POST в самообслуживание acl-manager на loopback
 ```
 
-### Харденинг под нагрузкой (P1, 2026-12-07)
+### Харденинг под нагрузкой
 
-Продакшн-нагрузка: тысячи пользователей, 1 ядро / 2 ГБ RAM, соседи
-(postgres/rabbitmq/prometheus/почта). Что сделано (всё и на VPS, и в
-репозитории — `vps-hardening/`, `host-nginx/00-hardening.conf`):
+Набор лимитов подобран под скромный VPS (1 ядро / 2 ГБ RAM) с тысячами
+одновременно коротких сессий; масштабируй под свою нагрузку.
+Что сделано — `vps-hardening/`, `host-nginx/00-hardening.conf`:
 
 | Что | Изменение | Зачем |
 |---|---|---|
@@ -204,9 +204,8 @@ restore+swap при каждом применении, per-element timeout дл�
 | docker | `mem_limit`: dns 128m, demux 384m | OOM-killer придушит контейнер, а не соседние сервисы / всю машину |
 | acl-manager | gunicorn `-w 1 --threads 8` (был `python app.py`), janitor на уровень модуля | rate-limit и janitor in-process → воркер обязан быть один; gunicorn — нормальный сервер вместо dev-сервера Flask |
 | ACL :53 | ipset-бэкенд вместо rich rules (см. выше) | rich rules — O(N) вызовов D-Bus + reload; ipset — O(1) в ядре. nft-таблица не сработала: accept в nft не прерывает iptables-legacy цепочки firewalld (подробно в acl-manager/README.md) |
-| firewalld | удалён открытый сервис `dns`, per-IP rich rules :53 удалены | :53 только через ipset sdp_whitelist; SSH-правило (3388, wg-egress) не тронуто |
+| firewalld | удалён открытый сервис `dns`, per-IP rich rules :53 удалены | :53 только через ipset sdp_whitelist; SSH-правило не тронуто |
 
-Бэкапы всех изменений — `/root/sdp-backups/<TS>-*/` на VPS.
 Откаты — в таблице «Откат» ниже и в `acl-manager/README.md`.
 
 ## Полезные команды
@@ -270,7 +269,7 @@ dnsmasq защищён `domain-needed` / `bogus-priv` (не открытый р�
 
 Прочее: `server_tokens off` (версии nginx не раскрываются), mem_limit у контейнеров
 (OOM-killer вместо смерти машины), conntrack 262144 (пиковые нагрузки),
-SSH только с wg-egress (rich rule 3388).
+SSH только с wg-egress (предполагается уже настроенным, стек это правило не трогает).
 
 ## Откат
 
@@ -299,53 +298,3 @@ SSH только с wg-egress (rich rule 3388).
   protocol. Если в `access.log` виден `127.0.0.1` — PROXY-prot рассогласован, см. логи demux.
 - `certbot renew` работает: :80 хостового nginx не заблокирован (ACME HTTP-01), а игровой
   :80-прокси матчится только на три игровые зоны и не мешает Let's Encrypt.
-
-## Статус (на 2026-12-07)
-
-- [x] **Фаза 1** (DNS на VPS) — развёрнута.
-- [x] **Фаза 3** (кат-овер :443) — сделан, сайт и Bungie-passthrough проверены.
-- [x] **Фаза 4** (HTTP-прокси :80, фикс TOAD) — развёрнут, манифест через VPS отдаётся (206).
-- [x] **Фаза 5** (split-DNS роутера) — применён (три зоны форвардятся на VPS).
-- [x] **Фаза 6** (ACL на :53) — **выполнена на VPS (2026-12-07), обновлено
-       после харденинга**: открытый сервис `dns` убран, :53 разрешён только
-       whitelist-IP через ядровой сет `ipset sdp_whitelist` + direct-правила
-       firewalld в `INPUT_direct` (атомарный restore+swap, O(1); per-IP rich
-       rules удалены как немасштабируемые; nft-таблица не подошла — accept в
-       nft не прерывает iptables-legacy цепочки, подробности в
-       acl-manager/README.md). `sdp-acl-manager`: systemd-юнит, нативный venv +
-       gunicorn (1 воркер, 8 потоков), loopback :8053, `ACL_BACKEND=ipset`,
-       startup-apply из whitelist.json; startup-юнит `sdp-ipset-prepare`
-       создаёт пустой сет до firewalld. Публичная страница самообслуживания —
-       **http://203.0.113.10/** (nginx `default_server` на :80 → 8053,
-       `/admin` — allow только wg-egress 203.0.113.53 + deny all).
-       E2E-тест кнопки пройден (добавление → сет → удаление). ВНИМАНИЕ:
-       домашний эгресс динамический — при его смене игровые DNS-запросы
-       перестанут проходить; лечится открытием http://203.0.113.10/ с
-       любого устройства дома (кнопка добавит текущий эгресс),
-       `./update-acl.sh <IP>` на VPS или `/admin` через SSH-туннель.
-- [x] **Харденинг под нагрузкой (P1, 2026-12-07)** — выполнен: nginx
-       (worker_rlimit_nofile/worker_connections, server_tokens off,
-       limit_conn + limit_rate на игровом :80), conntrack 262144/ESTABLISHED
-       7200с (+ юниты), dnsmasq cache 20k / forward-max 1500, demux
-       worker_connections 4096, mem_limit контейнеров (dns 128m / demux 384m),
-       gunicorn для acl-manager, ipset-бэкенд ACL. Всё и на VPS, и в репо;
-       бэкапы — `/root/sdp-backups/`.
-- [ ] Игровая проверка TOAD — манифест отдаётся (206), нужно подтвердить в самой игре,
-      что логин проходит без TOAD.
-- [x] **P2 (надёжность, 2026-12-07)** — выполнено:
-      ежедневный бэкап (`sdp-backup.timer`, 04:30 UTC, `/root/sdp-backups/daily/`,
-      хранение 14 дней: whitelist, ipset-бэкап, nginx/firewalld/sysctl-конфиги,
-      юниты, compose);
-      healthcheck каждые 5 минут (`sdp-healthcheck.timer`: сервисы, контейнеры,
-      порты :53/:443/:80/:8053, ipset, conntrack<80%, диск<90%, память —
-      только journal, без алертов — решение пользователя);
-      токен на `/admin` (`ACL_ADMIN_TOKEN` в `/etc/sdp-acl.env`, chmod 600,
-      вход через `/admin/login` — токен не светится в URL/логах) — второй
-      уровень поверх wg-only.
-      fail2ban осознанно пропущен: SSH и /admin уже только с wg-egress.
-      CGNAT-нюанс задокументирован в acl-manager/README.md.
-- [x] Опенсорс-подготовка: README только на русском; лицензия **MIT**
-      (`LICENSE`); донат — ЮMoney fundraise (виджет и ссылка на публичной
-      странице самообслуживания + `.github/FUNDING.yml`); игровые зоны
-      описаны в [docs/domains.md](docs/domains.md). Публикация — свежим
-      репозиторием одним коммитом.
