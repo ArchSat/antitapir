@@ -26,14 +26,14 @@
 
 Основной адрес для друзей — **голый IP, без домена**: `http://203.0.113.10/`.
 
-Также работает домен: `http://antitapir.example.com/` даёт 301 на
-`https://antitapir.example.com/` (сертификат Let's Encrypt, автопродление);
-голый IP на :80 остаётся основным адресом и отдаётся напрямую, без редиректа.
-На HTTPS цепочка такая: demux :443 (PROXY с реальным IP клиента) → хостовый nginx
-:8443 → acl-manager: IP берётся из `$proxy_protocol_addr`, кнопка самообслуживания
-работает. Панель `/admin` по HTTPS проверяет wg-egress по PROXY-адресу (по этой
-цепочке `$remote_addr` всегда loopback, allow/deny по нему не годится).
-Подробности — в [host-nginx/acl-https.conf](../host-nginx/acl-https.conf)
+Также работают домены: `http://antitapir.example.com/` и `http://dns.example.com/`
+каждый даёт 301 на свой https (один сертификат Let's Encrypt на оба имени,
+автопродление); голый IP на :80 остаётся основным адресом и отдаётся напрямую,
+без редиректа. На HTTPS цепочка такая: demux :443 (PROXY с реальным IP клиента) →
+хостовый nginx :8443 → acl-manager: IP берётся из `$proxy_protocol_addr`, кнопка
+самообслуживания работает. Панель `/admin` по HTTPS проверяет wg-egress по
+PROXY-адресу (по этой цепочке `$remote_addr` всегда loopback, allow/deny по нему
+не годится). Подробности — в [host-nginx/acl-https.conf](../host-nginx/acl-https.conf)
 и [demux/nginx.conf](../demux/nginx.conf).
 
 Почему не домен: если у человека DNS VPS единственный и на :53 включён ACL
