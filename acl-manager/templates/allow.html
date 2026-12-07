@@ -74,8 +74,13 @@
          overflow-x: auto; font-size: .75rem; line-height: 1.45; text-align: left; }
   .footer { margin-top: 2rem; color: var(--footer); font-size: .8rem; }
   .donate { margin-top: 1.6rem; }
-  .donate a { color: var(--link); text-decoration: none; }
-  .donate a:hover { text-decoration: underline; }
+  .donate-card { border: 1px solid var(--card-border); border-radius: 12px;
+                 background: var(--card-bg); padding: 1.2rem 1.1rem; }
+  .donate-title { font-weight: 700; font-size: 1.05rem; margin-bottom: .35rem; }
+  .donate-sub { color: var(--muted); font-size: .9rem; margin-bottom: .9rem; }
+  .donate-btn { display: inline-block; padding: .7rem 1.6rem; border-radius: 10px;
+                background: var(--btn); color: #fff; text-decoration: none; font-weight: 600; }
+  .donate-btn:hover { background: var(--btn-hover); }
   .gh { margin-top: 1.5rem; font-size: .9rem; color: var(--summary); }
   .gh a { color: var(--link); text-decoration: none; }
   .gh a:hover { text-decoration: underline; }
@@ -98,7 +103,6 @@
                   border: 1px solid var(--card-border); background: var(--card-bg);
                   color: var(--fg); border-radius: 10px; padding: .35rem .6rem;
                   font-size: 1rem; line-height: 1; }
-  .donate-link { margin-top: .7rem; font-size: .9rem; }
 </style>
 </head>
 <body>
@@ -244,12 +248,11 @@ nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip
 <div class="gh">Open-source проект (MIT): <a href="https://github.com/ArchSat/antitapir" target="_blank" rel="noopener">github.com/ArchSat/antitapir</a></div>
 
 <div class="donate">
-  <div class="muted" style="margin-bottom:.7rem">Проект бесплатный и без рекламы — если полезно, можно поддержать:</div>
-  <iframe src="https://yoomoney.ru/quickpay/fundraise/widget?billNumber=1M17KJV44RP.261207&"
-          width="500" height="480" frameborder="0" allowtransparency="true" scrolling="no"
-          style="max-width:100%;border:0;border-radius:12px;background:#fff"></iframe>
-  <div class="donate-link">
-    <a href="https://yoomoney.ru/fundraise/1M17KJV44RP.261207" target="_blank" rel="noopener">Поддержать через ЮMoney</a>
+  <div class="donate-card">
+    <div class="donate-title">Поддержать проект</div>
+    <div class="donate-sub">AntiTapir бесплатный и без рекламы — сбор идёт на сервер
+      и домен. Любая сумма помогает держать DNS живым.</div>
+    <a class="donate-btn" href="https://yoomoney.ru/fundraise/1M17KJV44RP.261207" target="_blank" rel="noopener">Пожертвовать через ЮMoney</a>
   </div>
 </div>
 
