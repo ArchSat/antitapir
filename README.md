@@ -38,6 +38,22 @@ IP сервиса, `nslookup bungie.net` — настоящий IP.
 1.1.1.1). Если хочешь, чтобы через сервер шли только игровые домены — split-DNS
 на роутере («Фаза 5») или Linux; на PS5/Xbox — роутер.
 
+### Для продвинутых: per-domain DNS на Windows (NRPT)
+
+Если не хочешь пускать через сервер весь DNS и доступа к роутеру нет —
+таблица политик разрешения имён (NRPT). PowerShell **от администратора**:
+
+```powershell
+Add-DnsClientNrptRule -Namespace "deadorbit.net"       -NameServers "<IP>"
+Add-DnsClientNrptRule -Namespace "gravityshavings.net" -NameServers "<IP>"
+Add-DnsClientNrptRule -Namespace "steamserver.net"     -NameServers "<IP>"
+```
+
+Правила машинные и действуют, пока не удалены; если имена не переключились
+сразу — `ipconfig /flushdns`. Проверка: `Resolve-DnsName
+www1.signon2.deadorbit.net` → IP сервиса. Откат:
+`Remove-DnsClientNrptRule -Namespace "<зона>"` для каждой зоны.
+
 ## Как это работает (за 30 секунд)
 
 ```

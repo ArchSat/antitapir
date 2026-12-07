@@ -139,9 +139,10 @@
     </ul>
 
     <h3>Настройка</h3>
-    <p>Два пути: простейший — DNS на сетевом адаптере (вариант 1, Windows);
-       если хочешь, чтобы через сервер шли только игровые домены (а не все сайты) —
-       split-DNS на роутере или Linux (варианты 2, 3).</p>
+    <p>Пути: простейший — DNS на сетевом адаптере (вариант 1, Windows);
+       только игровые домены через сервер — split-DNS на роутере или Linux
+       (варианты 2, 3); для Windows без доступа к роутеру есть NRPT
+       (для продвинутых, см. после варианта 3).</p>
 
     <p><strong>Вариант 1 — Windows (самый простой, Win 10 / Win 11).</strong>
        DNS прописывается в настройках сетевого адаптера:</p>
@@ -179,6 +180,18 @@ server=/gravityshavings.net/{{ dns_ip }}
 server=/steamserver.net/{{ dns_ip }}</pre>
     <p>Для systemd-resolved: <code>Dns={{ dns_ip }}</code> и
        <code>Domains=~deadorbit.net ~gravityshavings.net ~steamserver.net</code>.</p>
+
+    <p><strong>Для продвинутых — per-domain DNS на Windows (NRPT).</strong>
+       Если не хочешь пускать через сервер весь DNS и доступа к роутеру нет —
+       добавь правила таблицы политик разрешения имён (NRPT) в PowerShell
+       <strong>от администратора</strong>: через сервер тогда пойдут только
+       три игровые зоны:</p>
+    <pre>Add-DnsClientNrptRule -Namespace "deadorbit.net"       -NameServers "{{ dns_ip }}"
+Add-DnsClientNrptRule -Namespace "gravityshavings.net" -NameServers "{{ dns_ip }}"
+Add-DnsClientNrptRule -Namespace "steamserver.net"     -NameServers "{{ dns_ip }}"</pre>
+    <p>Правила машинные и действуют, пока не удалены; откат —
+       <code>Remove-DnsClientNrptRule -Namespace "зона"</code> для каждой зоны.
+       На PS5 и Xbox NRPT нет — настраивай на роутере (вариант 2).</p>
 
     <h3>Проверка</h3>
     <pre>nslookup www1.signon2.deadorbit.net   # -> {{ dns_ip }}
