@@ -142,7 +142,19 @@
        запросы всех сайтов. Достаточно трёх правил форвардинга: только игровые
        домены уходят на сервер, остальное резолвится как раньше.</p>
 
-    <p><strong>Вариант 1 — роутер (OpenWrt).</strong>
+    <p><strong>Вариант 1 — Windows (NRPT).</strong>
+       На Windows per-domain DNS делается таблицей политик разрешения имён (NRPT).
+       Открой PowerShell <strong>от администратора</strong> и добавь правила
+       для трёх зон (IP — тот, что вверху страницы):</p>
+    <pre>Add-DnsClientNrptRule -Namespace "deadorbit.net"       -NameServers "{{ dns_ip }}"
+Add-DnsClientNrptRule -Namespace "gravityshavings.net" -NameServers "{{ dns_ip }}"
+Add-DnsClientNrptRule -Namespace "steamserver.net"     -NameServers "{{ dns_ip }}"</pre>
+    <p>Правила машинные и действуют, пока не удалены; если имена не переключились
+       сразу — <code>ipconfig /flushdns</code>. Откат —
+       <code>Remove-DnsClientNrptRule -Namespace "зона"</code> для каждой зоны.
+       На PS5 и Xbox NRPT нет — настраивай на роутере (вариант 2).</p>
+
+    <p><strong>Вариант 2 — роутер (OpenWrt).</strong>
        Хватает на все устройства в сети, включая консоли. Выполнить на роутере:</p>
     <pre>uci add_list dhcp.@dnsmasq[0].server='/deadorbit.net/{{ dns_ip }}'
 uci add_list dhcp.@dnsmasq[0].server='/gravityshavings.net/{{ dns_ip }}'
@@ -151,7 +163,7 @@ uci commit dhcp &amp;&amp; /etc/init.d/dnsmasq restart</pre>
     <p>То же самое делает скрипт <code>router/apply-split-dns.sh</code>
        из репозитория (с бэкапом и откатом).</p>
 
-    <p><strong>Вариант 2 — Linux (dnsmasq).</strong>
+    <p><strong>Вариант 3 — Linux (dnsmasq).</strong>
        Добавить в <code>/etc/dnsmasq.d/split.conf</code> и перезапустить
        dnsmasq:</p>
     <pre>server=/deadorbit.net/{{ dns_ip }}
@@ -160,21 +172,10 @@ server=/steamserver.net/{{ dns_ip }}</pre>
     <p>Для systemd-resolved: <code>Dns={{ dns_ip }}</code> и
        <code>Domains=~deadorbit.net ~gravityshavings.net ~steamserver.net</code>.</p>
 
-    <p><strong>Вариант 3 — Windows.</strong>
-       Встроенного per-domain DNS в Windows нет, поэтому два пути:</p>
-    <ul>
-      <li>настроить на роутере (вариант 1) — компьютеру менять ничего не нужно;
-          это правильный путь;</li>
-      <li>если доступа к роутеру нет: поставить <code>{{ dns_ip }}</code> DNS-сервером
-          для адаптера (Параметры → Сеть и Интернет → Дополнительные параметры
-          адаптера → Назначение DNS-сервера → Изменить → Вручную → IPv4).
-          Работать будет: неигровые запросы сервер форвардит на 1.1.1.1. Но тогда
-          весь DNS идёт через сервер — это компромисс, а не штатный режим.</li>
-    </ul>
-
     <h3>Проверка</h3>
     <pre>nslookup www1.signon2.deadorbit.net   # -> {{ dns_ip }}
-nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip }})</pre>
+nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip }})
+Resolve-DnsName www1.signon2.deadorbit.net   # то же в PowerShell</pre>
   </div>
 </details>
 

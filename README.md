@@ -15,6 +15,37 @@ Bungie/Akamai. **На клиенте — никаких VPN и туннелей*
 > Bungie в Destiny 2 (ошибки **TAPIR/TOAD**): игровые DNS-зоны резолвятся в VPS
 > за пределами России, и Bungie видит соединение с европейского IP.
 
+## Настройка клиента: Windows (основной случай)
+
+IP сервиса показан вверху страницы самообслуживания; там же одной кнопкой
+твой текущий IP добавляется в список доступов.
+
+1. Открой страницу самообслуживания в браузере и нажми «Добавить мой IP».
+2. Открой PowerShell **от администратора** и добавь три правила NRPT —
+   per-domain DNS для Windows (машинные, действуют пока не удалены):
+
+   ```powershell
+   Add-DnsClientNrptRule -Namespace "deadorbit.net"       -NameServers "<IP>"
+   Add-DnsClientNrptRule -Namespace "gravityshavings.net" -NameServers "<IP>"
+   Add-DnsClientNrptRule -Namespace "steamserver.net"     -NameServers "<IP>"
+   ```
+
+3. Проверь: первое имя должно зарезолвиться в IP сервиса, второе — в настоящий
+   (если имена не переключились сразу — `ipconfig /flushdns`):
+
+   ```powershell
+   Resolve-DnsName www1.signon2.deadorbit.net
+   Resolve-DnsName bungie.net
+   ```
+
+4. Запускай игру. Клиент и DNS адаптера менять не нужно: только три зоны
+   уходят на сервер, всё остальное резолвится как раньше.
+
+Откат — `Remove-DnsClientNrptRule -Namespace "<зона>"` для каждой зоны.
+На PS5/Xbox NRPT нет: настраивай на роутере («Фаза 5»). Свой инстанс —
+развёртывание ниже; роутер/Linux — «Фаза 5» и блок «как настроить» на
+странице самообслуживания.
+
 ## Как это работает (за 30 секунд)
 
 ```
