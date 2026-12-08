@@ -81,12 +81,8 @@
   .donate-btn { display: inline-block; padding: .7rem 1.6rem; border-radius: 10px;
                 background: var(--btn); color: #fff; text-decoration: none; font-weight: 600; }
   .donate-btn:hover { background: var(--btn-hover); }
-  .donate-row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap;
-                margin-bottom: 1rem; }
-  .donate-qr-box { display: inline-block; background: #fff; padding: .5rem;
-                   border-radius: 10px; }
-  .donate-qr img { display: block; width: 150px; height: 150px; }
-  .donate-qr .muted { margin-top: .45rem; font-size: .82rem; }
+  .donate-row { display: flex; flex-direction: column; gap: .6rem; }
+  .donate-row .donate-btn { display: block; width: 100%; text-align: center; }
   .gh { margin-top: 1.5rem; font-size: .9rem; color: var(--summary); }
   .gh a { color: var(--link); text-decoration: none; }
   .gh a:hover { text-decoration: underline; }
@@ -261,10 +257,6 @@ nslookup bungie.net                   # -> настоящий IP (не {{ dns_ip
     <div class="donate-row">
       <a class="donate-btn" href="https://yoomoney.ru/fundraise/1M17KJV44RP.261207" target="_blank" rel="noopener">ЮMoney</a>
       <a class="donate-btn" href="https://pay.cloudtips.ru/p/951f1279" target="_blank" rel="noopener">CloudTips — карта или СБП</a>
-    </div>
-    <div class="donate-qr">
-      <span class="donate-qr-box"><img src="{{ url_for('static', filename='qr.png') }}" alt="QR-код для оплаты через CloudTips"></span>
-      <div class="muted">QR для оплаты через CloudTips — наведи камеру с телефона.</div>
     </div>
   </div>
 </div>

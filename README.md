@@ -351,5 +351,3 @@ SSH только с wg-egress (предполагается уже настро�
 
 - [ЮMoney — сбор на проект](https://yoomoney.ru/fundraise/1M17KJV44RP.261207)
 - [CloudTips — оплата картой или СБП](https://pay.cloudtips.ru/p/951f1279)
-
-QR-код для CloudTips показан в блоке доната на странице самообслуживания.
