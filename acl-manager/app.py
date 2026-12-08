@@ -104,7 +104,7 @@ def record_apply(ok, trigger, message, entries=0):
     проглатываем.
     """
     data = {
-        "at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "at": utc_stamp(),
         "ok": bool(ok),
         "trigger": trigger,
         "message": (message or "")[:300],
@@ -133,6 +133,11 @@ def valid_ip(s):
     except ValueError:
         return False
     return True
+
+
+def utc_stamp(dt=None):
+    """Метка времени в том же формате, что и audit-лог: 'YYYY-MM-DD HH:MM:SS UTC'."""
+    return (dt or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def entry_active(entry, today=None):
@@ -389,7 +394,7 @@ def admin_add():
             return render_admin(wl, backend, error=f"некорректный IP/CIDR: {ip!r}")
         if any(x["address"] == ip for x in wl["ips"]):
             return redirect(url_for("admin_page"))
-        wl["ips"].append({"address": ip, "comment": comment, "added": date.today().isoformat()})
+        wl["ips"].append({"address": ip, "comment": comment, "added": utc_stamp()})
         wl["ips"].sort(key=lambda x: x["address"])
         save_whitelist(wl)
     return redirect(url_for("admin_page"))
@@ -486,12 +491,12 @@ def allow_add():
             return render_template("allow.html", **ctx)
 
         wl["ips"] = [x for x in wl["ips"] if x["address"] != ip]
-        expires = (date.today() + timedelta(days=ttl)).isoformat()
+        now = datetime.now(timezone.utc)
         entry = {
             "address": ip,
             "comment": "самообслуживание (/)",
-            "added": date.today().isoformat(),
-            "expires": expires,
+            "added": utc_stamp(now),
+            "expires": utc_stamp(now + timedelta(days=ttl)),
         }
         wl["ips"].append(entry)
         wl["ips"].sort(key=lambda x: x["address"])
